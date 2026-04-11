@@ -102,7 +102,7 @@ module rob #(
                 req_fifo_info[req_fifo_wr_ptr] <= master_info_i;
                 req_fifo_id[req_fifo_wr_ptr]   <= tail_ptr; // Assigned ID
 
-                // Shift pointers (rind buffer)
+                // Shift pointers (buffer)
                 tail_ptr        <= (tail_ptr == BUF_SIZE-1) ? 0 : tail_ptr + 1'b1;
                 req_fifo_wr_ptr <= (req_fifo_wr_ptr == BUF_SIZE-1) ? 0 : req_fifo_wr_ptr + 1'b1;
             end
@@ -121,7 +121,7 @@ module rob #(
                 req_fifo_count <= req_fifo_count - 1'b1;
 
             // ---
-            // 3. Recieving answers from Save (out-of-Order)
+            // 3. Recieving answers from slave (out-of-Order)
             // ---
             if (slave_vld_i) begin
                 // Write data to arrived ID (regardless from sequence)
