@@ -9,22 +9,22 @@ module rob #(
     input  wire                  clk_i,
     input  wire                  rst_i,
 
-    // Interface Master -> ROB (Requests)
+    // Interface master -> ROB (Requests)
     input  wire [INFO_WIDTH-1:0] master_info_i,
     input  wire                  master_vld_i,
 
-    // Interface ROB -> Slave (Requests)
+    // Interface ROB -> slave (Requests)
     output wire [INFO_WIDTH-1:0] slave_info_o,
     output wire                  slave_vld_o,
     input  wire                  slave_rdy_i,
     output wire [ID_WIDTH-1:0]   slave_id_o,
 
-    // Interface Slave -> ROB (Answers out-of-order)
+    // Interface slave -> ROB (Answers out-of-order)
     input  wire [DATA_WIDTH-1:0] slave_data_i,
     input  wire                  slave_vld_i,
     input  wire [ID_WIDTH-1:0]   slave_id_i,
 
-    // Interface ROB -> Master (Answers in-order)
+    // Interface ROB -> master (Answers in-order)
     output reg  [DATA_WIDTH-1:0] master_data_o,
     output reg                   master_vld_o,
 
@@ -36,7 +36,7 @@ module rob #(
     localparam COUNT_WIDTH = $clog2(BUF_SIZE + 1);
 
     // ===
-    // Inner conditions ROB (Ring buffer)
+    // Inner conditions ROB (buffer)
     // ===
     reg [DATA_WIDTH-1:0] rob_data  [0:BUF_SIZE-1];
     reg                  rob_valid [0:BUF_SIZE-1]; // Slot is busy
@@ -47,7 +47,7 @@ module rob #(
     reg [COUNT_WIDTH-1:0] rob_count; // Quantity of busy slots
 
     // ===
-    // Inner FIFO for sending requests into Slave
+    // Inner FIFO for sending requests into slave
     // ===
     reg [INFO_WIDTH-1:0]  req_fifo_info [0:BUF_SIZE-1];
     reg [ID_WIDTH-1:0]    req_fifo_id   [0:BUF_SIZE-1];
@@ -59,7 +59,7 @@ module rob #(
     wire push_req = master_vld_i && !buf_full_o;
     wire pop_req  = slave_vld_o && slave_rdy_i;
 
-    // Output signals for Slave
+    // Output signals for slave
     assign slave_vld_o  = (req_fifo_count != 0);
     assign slave_info_o = req_fifo_info[req_fifo_rd_ptr];
     assign slave_id_o   = req_fifo_id[req_fifo_rd_ptr];
@@ -67,7 +67,7 @@ module rob #(
     // Flag of fullness of ROB
     assign buf_full_o = (rob_count == BUF_SIZE);
 
-    // Condition of sendind answer to Master (oldest transaction finished)
+    // Condition of sendind answer to master (oldest transaction finished)
     wire retire_en = rob_valid[head_ptr] && rob_done[head_ptr];
 
     integer i;
@@ -91,14 +91,14 @@ module rob #(
             end
         end else begin
             // ---
-            // 1. Allocation of request from Master
+            // 1. Allocation of request from master
             // ---
             if (push_req) begin
                 // Reserve slot into ROB
                 rob_valid[tail_ptr] <= 1'b1;
                 rob_done[tail_ptr]  <= 1'b0;
 
-                // Write request into FIFO for sending into Slave
+                // Write request into FIFO for sending into slave
                 req_fifo_info[req_fifo_wr_ptr] <= master_info_i;
                 req_fifo_id[req_fifo_wr_ptr]   <= tail_ptr; // Assigned ID
 
@@ -108,7 +108,7 @@ module rob #(
             end
 
             // ---
-            // 2. Handshake with Slave (Reading from inner FIFO)
+            // 2. Handshake with slave (Reading from inner FIFO)
             // ---
             if (pop_req) begin
                 req_fifo_rd_ptr <= (req_fifo_rd_ptr == BUF_SIZE-1) ? 0 : req_fifo_rd_ptr + 1'b1;
@@ -130,7 +130,7 @@ module rob #(
             end
 
             // ---
-            // 4. Come back answers of Master(in-order)
+            // 4. Come back answers of master(in-order)
             // ---
             if (retire_en) begin
                 master_vld_o        <= 1'b1;

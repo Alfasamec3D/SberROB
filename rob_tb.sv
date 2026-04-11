@@ -82,11 +82,11 @@ module rob_tb();
         if (buf_full_o) $display("SUCCESS: Buffer is full as expected.");
         else $display("FAIL: Buffer should be full.");
         
-        // --- Test 2: Emulating Slave (reading and out-of-order answer) ---
+        // --- Test 2: Emulating slave (reading and out-of-order answer) ---
         $display("--- Start Test 2: Out of order processing ---");
         slave_rdy_i = 1;
         
-        // Read all requests from ROB into Slave and save them in arrays
+        // Read all requests from ROB into slave and save them in arrays
         while (slave_vld_o && pending_count < BUF_SIZE) begin
             pending_ids[pending_count]   = slave_id_o;
             pending_infos[pending_count] = slave_info_o;
