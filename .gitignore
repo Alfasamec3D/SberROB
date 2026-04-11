@@ -1,0 +1,5 @@
+# Executables
+*.out
+
+# Generated file
+*.vcd
