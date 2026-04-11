@@ -5,7 +5,7 @@ module rob_tb();
     localparam INFO_WIDTH = 8;
     localparam DATA_WIDTH = 16;
     localparam ID_WIDTH   = 3;
-    localparam BUF_SIZE   = 8; // Сделаем 8 для быстрой симуляции
+    localparam BUF_SIZE   = 8; // assign 8 for fast simulation
 
     logic clk;
     logic rst;
@@ -23,7 +23,7 @@ module rob_tb();
     logic                  master_vld_o;
     logic                  buf_full_o;
 
-    // Инстанцирование DUT (Design Under Test)
+    // instantiate DUT (Design Under Test)
     rob #(
         .INFO_WIDTH(INFO_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
@@ -38,10 +38,10 @@ module rob_tb();
         .buf_full_o(buf_full_o)
     );
 
-    // Генерация тактового сигнала
+    // generating clock signal
     always #5 clk = ~clk;
 
-    // Замена структуры и очереди на обычные массивы (совместимо с Icarus)
+    
     logic [ID_WIDTH-1:0]   pending_ids   [0:BUF_SIZE-1];
     logic [INFO_WIDTH-1:0] pending_infos [0:BUF_SIZE-1];
     logic [DATA_WIDTH-1:0] expected_data [0:BUF_SIZE-1];
@@ -49,11 +49,11 @@ module rob_tb();
     integer pending_count;
 
     initial begin
-        // Включаем генерацию VCD файла для просмотра графиков в GTKWave (по желанию)
+        // include generating VCD file for graphics to view in GTKWave
         $dumpfile("dump.vcd");
         $dumpvars(0, rob_tb);
 
-        // Инициализация
+        // Initialisation
         clk = 0;
         rst = 1;
         master_info_i = 0;
@@ -67,26 +67,26 @@ module rob_tb();
         #20 rst = 0;
         #10;
 
-        // --- Тест 1: Заполняем буфер ---
+        // --- Test 1: Fill buffer ---
         $display("--- Start Test 1: Fill Buffer ---");
         for (int i = 0; i < BUF_SIZE; i++) begin
-            master_info_i = i + 10; // Произвольная информация
+            master_info_i = i + 10; // any data
             master_vld_i  = 1;
-            // Запоминаем, какой ответ мы ожидаем получить в конце
+            // Remember, which answer we expect to get in the end
             expected_data[i] = {8'hAA, master_info_i}; 
             #10;
         end
         master_vld_i = 0;
 
-        // Проверяем, что буфер заполнился
+        // Check that buffer is full
         if (buf_full_o) $display("SUCCESS: Buffer is full as expected.");
         else $display("FAIL: Buffer should be full.");
         
-        // --- Тест 2: Эмуляция Slave (чтение и Out-of-Order ответ) ---
+        // --- Test 2: Emulating Slave (reading and out-of-order answer) ---
         $display("--- Start Test 2: Out of order processing ---");
         slave_rdy_i = 1;
         
-        // Читаем все запросы из ROB в Slave и сохраняем их в массивы
+        // Read all requests from ROB into Slave and save them in arrays
         while (slave_vld_o && pending_count < BUF_SIZE) begin
             pending_ids[pending_count]   = slave_id_o;
             pending_infos[pending_count] = slave_info_o;
@@ -95,29 +95,29 @@ module rob_tb();
         end
         slave_rdy_i = 0;
 
-        // Перемешиваем ответы (отвечаем с конца в начало)
+        // Mix answers (from end to start)
         for (int i = pending_count - 1; i >= 0; i--) begin
-            slave_data_i = {8'hAA, pending_infos[i]}; // Формируем ответ
+            slave_data_i = {8'hAA, pending_infos[i]}; // Form answer
             slave_id_i   = pending_ids[i];
             slave_vld_i  = 1;
             #10;
         end
         slave_vld_i = 0;
 
-        // --- Тест 3: Проверка In-Order возврата ---
+        // --- Test 3: Check in-order answer ---
         $display("--- Start Test 3: Check In-Order return ---");
         for (int i = 0; i < BUF_SIZE; i++) begin
-            // Ждем, пока vld станет 1
+            // wait, till master_vld==1
             while (!master_vld_o) @(posedge clk);
             
-            // Как только vld == 1, проверяем данные
+            // when master_vld == 1, check data
             if (master_data_o === expected_data[i]) begin
                 $display("SUCCESS: Received data %h in correct order.", master_data_o);
             end else begin
                 $display("FAIL: Data mismatch. Expected %h, Got %h", expected_data[i], master_data_o);
             end
             
-            // Ждем следующего такта, чтобы не проверять одно и то же значение дважды
+            // Wait next clock, so we do not check one value two times
             @(posedge clk);
         end
 

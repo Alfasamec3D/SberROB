@@ -35,9 +35,9 @@ module rob #(
     // Compute width of the counter (must hold value BUF_SIZE)
     localparam COUNT_WIDTH = $clog2(BUF_SIZE + 1);
 
-    // =========================================================================
+    // ===
     // Inner conditions ROB (Ring buffer)
-    // =========================================================================
+    // ===
     reg [DATA_WIDTH-1:0] rob_data  [0:BUF_SIZE-1];
     reg                  rob_valid [0:BUF_SIZE-1]; // Slot is busy
     reg                  rob_done  [0:BUF_SIZE-1]; // Answer from slave recieved
@@ -46,9 +46,9 @@ module rob #(
     reg [ID_WIDTH-1:0]    tail_ptr;  // Points to the next free slot
     reg [COUNT_WIDTH-1:0] rob_count; // Quantity of busy slots
 
-    // =========================================================================
+    // ===
     // Inner FIFO for sending requests into Slave
-    // =========================================================================
+    // ===
     reg [INFO_WIDTH-1:0]  req_fifo_info [0:BUF_SIZE-1];
     reg [ID_WIDTH-1:0]    req_fifo_id   [0:BUF_SIZE-1];
     reg [ID_WIDTH-1:0]    req_fifo_rd_ptr;
@@ -90,9 +90,9 @@ module rob #(
                 rob_done[i]  <= 1'b0;
             end
         end else begin
-            // -----------------------------------------------------------------
+            // ---
             // 1. Allocation of request from Master
-            // -----------------------------------------------------------------
+            // ---
             if (push_req) begin
                 // Reserve slot into ROB
                 rob_valid[tail_ptr] <= 1'b1;
@@ -107,9 +107,9 @@ module rob #(
                 req_fifo_wr_ptr <= (req_fifo_wr_ptr == BUF_SIZE-1) ? 0 : req_fifo_wr_ptr + 1'b1;
             end
 
-            // -----------------------------------------------------------------
+            // ---
             // 2. Handshake with Slave (Reading from inner FIFO)
-            // -----------------------------------------------------------------
+            // ---
             if (pop_req) begin
                 req_fifo_rd_ptr <= (req_fifo_rd_ptr == BUF_SIZE-1) ? 0 : req_fifo_rd_ptr + 1'b1;
             end
@@ -120,18 +120,18 @@ module rob #(
             else if (!push_req && pop_req)
                 req_fifo_count <= req_fifo_count - 1'b1;
 
-            // -----------------------------------------------------------------
-            // 3. Recieving answers from Save (Out-of-Order)
-            // -----------------------------------------------------------------
+            // ---
+            // 3. Recieving answers from Save (out-of-Order)
+            // ---
             if (slave_vld_i) begin
                 // Write data to arrived ID (regardless from sequence)
                 rob_data[slave_id_i] <= slave_data_i;
                 rob_done[slave_id_i] <= 1'b1;
             end
 
-            // -----------------------------------------------------------------
-            // 4. Coma back answers of Master (In-Order)
-            // -----------------------------------------------------------------
+            // ---
+            // 4. Come back answers of Master(in-order)
+            // ---
             if (retire_en) begin
                 master_vld_o        <= 1'b1;
                 master_data_o       <= rob_data[head_ptr]; // Data is registered (delay >= 1 clock)
